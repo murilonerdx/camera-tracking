@@ -192,7 +192,10 @@ npm --prefix web run dev     # dashboard with hot reload; proxies /api to port 8
 - [Design](docs/superpowers/specs/2026-12-24-camera-tracking-design.md)
 - [Camera protocol notes](docs/research/camera-protocol.md)
 
-## Third-party licences
+## Licence
 
-go2rtc is MIT licensed. YOLO11 weights from Ultralytics are AGPL-3.0: fine for personal use;
+[MIT](LICENSE), © 2026 [murilonerdx](https://github.com/murilonerdx). Use, change and share
+it freely; just keep the copyright notice so the original author stays credited.
+
+Third-party parts: go2rtc is MIT licensed. YOLO11 weights from Ultralytics are AGPL-3.0: fine for personal use;
 check the licence before distributing a product that includes them.
