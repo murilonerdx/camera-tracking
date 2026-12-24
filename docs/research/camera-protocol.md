@@ -7,11 +7,16 @@
 - No reply to ONVIF WS-Discovery.
 - Every unauthenticated RTSP request returns `405 Method Not Allowed`. The `Allow`
   header lists `USER_CMD_SET`, a marker of the Yoosee/Gwell firmware family.
+- After local access was enabled in the app, `DESCRIBE` changed to `401` with
+  `Digest realm="HIipCamera"`. This confirms that 405 meant "disabled".
+- One `SET_PARAMETER` with `ptzCmd: LEFT` returned 200 **without credentials**. Physical
+  movement is not confirmed. If it moves, any device on the same network can steer the
+  camera, whatever the password.
 - Exact model and firmware: unknown.
 
 ## Reported by other projects (not yet verified here)
 
-- 405 on everything means RTSP is disabled or absent. Enable it in the Yoosee app:
+- Enable RTSP in the Yoosee app:
   camera > settings > NVR connection, then set a password.
 - Streams: `/onvif1` (main) and `/onvif2` (sub), Digest authentication, often UDP only.
 - PTZ over RTSP: `SET_PARAMETER` with `ptzCmd` values `UP`, `DWON` (sic), `LEFT`, `RIGHT`.

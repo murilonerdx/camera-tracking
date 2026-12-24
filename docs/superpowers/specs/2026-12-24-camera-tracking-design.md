@@ -1,6 +1,6 @@
 # Camera tracking design
 
-**Status:** proposed, awaiting owner approval. Depends on the camera exposing local
+**Status:** steps 1 and 2 in progress. Depends on the camera exposing local
 RTSP video and at least one working local PTZ method.
 
 ## Architecture
@@ -16,11 +16,13 @@ One Python service owns the camera; every other piece talks to it.
 | `events` | Group detections into appearances; save clip, thumbnail and times |
 | `api` | FastAPI: live video, PTZ, events, counters |
 | `web` | React, Vite and Tailwind dashboard |
-| `cli` | `discover`, `move`, `snapshot`, `status` |
+| `cli` | `discover`, `status`, `move`, `serve` |
 | `mcp` | Query detections and control the camera from an AI assistant |
 
 ## Behaviour
 
+- A setup screen guides the owner through finding the camera, enabling NVR connection in
+  the Yoosee app, and entering the user name and password. Credentials are tested first.
 - An appearance starts when a tracked object is confirmed over several frames and ends
   after it has been absent for a few seconds. Counters count appearances, not frames.
 - Clips include a few seconds before and after the appearance.
