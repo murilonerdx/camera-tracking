@@ -13,3 +13,4 @@ data/
 
 # Downloaded binaries
 tools/
+*.log
