@@ -4,8 +4,8 @@ Local-first monitoring for a Yoosee-family Wi-Fi PTZ camera: automatic discovery
 command-line control, live web dashboard, person and pet tracking, short event
 clips, and an MCP server so an AI assistant can answer questions about detections.
 
-**Status:** discovery, setup guide, movement commands and dashboard are written. Live
-video is not yet verified on the real camera. Detection, following, clips, counters
+**Status:** discovery, setup guide, movement commands and dashboard are written. Live video
+works through a local proxy that adapts to the firmware. Detection, following, clips, counters
 and the MCP server are not started.
 
 ## Run

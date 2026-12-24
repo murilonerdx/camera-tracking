@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, SecretStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import credentials, discovery, rtsp
-from .video import VideoReader, stream_url
+from .video import VideoReader
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 WEB = Path(__file__).resolve().parents[2] / "web" / "dist"
@@ -35,12 +35,7 @@ async def reject_other_sites(request: Request, call_next):
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOCAL_HOSTS))
 
 
-def _source() -> str | None:
-    camera, creds = discovery.remembered(), credentials.load()
-    return stream_url(camera.host, creds) if camera and creds else None
-
-
-video = VideoReader(_source)
+video = VideoReader()
 
 
 def _scan() -> None:

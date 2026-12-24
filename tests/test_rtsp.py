@@ -15,12 +15,10 @@ def test_password_is_not_in_repr():
     assert "secret" not in repr(CREDS)
 
 
-def test_digest_matches_rfc2617_without_qop():
-    # HA1=md5(admin:HIipCamera:secret), HA2=md5(DESCRIBE:rtsp://h/x)
-    import hashlib
-    h = lambda s: hashlib.md5(s.encode()).hexdigest()
-    expected = h(f"{h('admin:HIipCamera:secret')}:abc:{h('DESCRIBE:rtsp://h/x')}")
-    assert f'response="{expected}"' in rtsp.digest("DESCRIBE", "rtsp://h/x", CHALLENGE, CREDS)
+def test_auth_header_is_username_only_without_password():
+    header = rtsp.auth_header(CREDS)
+    assert header == 'Digest username="admin"'
+    assert "secret" not in header  # firmware ignores the password
 
 
 def test_parse_rejects_other_protocols():

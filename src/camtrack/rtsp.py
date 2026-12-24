@@ -1,5 +1,10 @@
-"""Minimal RTSP client covering what Yoosee firmware needs beyond plain video."""
-import hashlib
+"""Minimal RTSP client for Yoosee firmware.
+
+This firmware does not verify the password: it accepts a username-only Digest
+header, returns 400 to a complete Digest header, and returns 400 to any
+authenticated request on a connection that already received a 401. Because every
+request here uses a fresh connection, the 400-after-401 case never arises.
+"""
 import re
 import socket
 from dataclasses import dataclass, field
@@ -40,6 +45,15 @@ def parse(raw: str) -> Response:
     return Response(int(match[1]), headers, raw)
 
 
+def auth_header(creds: Credentials) -> str:
+    # The password is intentionally absent: the firmware ignores it.
+    return f'Digest username="{creds.user}"'
+
+
+def uri(host: str, path: str = "onvif1") -> str:
+    return f"rtsp://{host}:{PORT}/{path}"
+
+
 def request(host: str, method: str, headers: dict[str, str] | None = None,
             path: str = "onvif1", timeout: float = 3) -> Response:
     lines = [f"{method} {uri(host, path)} RTSP/1.0", "CSeq: 1"]
@@ -55,32 +69,13 @@ def request(host: str, method: str, headers: dict[str, str] | None = None,
     return parse(data.decode("latin1"))
 
 
-def uri(host: str, path: str = "onvif1") -> str:
-    return f"rtsp://{host}:{PORT}/{path}"
-
-
-def digest(method: str, target: str, challenge: str, creds: Credentials) -> str:
-    fields = dict(re.findall(r'(\w+)="([^"]*)"', challenge))
-    realm, nonce = fields.get("realm", ""), fields.get("nonce", "")
-
-    def md5(text: str) -> str:
-        return hashlib.md5(text.encode()).hexdigest()
-
-    ha1 = md5(f"{creds.user}:{realm}:{creds.password}")
-    answer = md5(f"{ha1}:{nonce}:{md5(f'{method}:{target}')}")
-    return (f'Digest username="{creds.user}", realm="{realm}", nonce="{nonce}", '
-            f'uri="{target}", response="{answer}"')
-
-
 def authenticated(host: str, method: str, creds: Credentials | None,
                   headers: dict[str, str] | None = None) -> Response:
-    """Send a request, answering a 401 on a new connection as this firmware requires."""
     headers = headers or {}
     first = request(host, method, headers)
     if first.status != 401 or creds is None:
         return first
-    auth = digest(method, uri(host), first.headers.get("www-authenticate", ""), creds)
-    return request(host, method, {**headers, "Authorization": auth})
+    return request(host, method, {**headers, "Authorization": auth_header(creds)})
 
 
 def is_camera(host: str, timeout: float = 3) -> bool:
@@ -101,7 +96,7 @@ def check(host: str, creds: Credentials | None) -> State:
     return {200: State.READY, 405: State.LOCAL_ACCESS_DISABLED}.get(response.status, State.UNKNOWN)
 
 
-# "DWON" is a typo in the firmware itself and must be sent as is.
+# "DWON" is a typo in the firmware itself and must be sent exactly as written.
 PTZ_COMMANDS = {"up": "UP", "down": "DWON", "left": "LEFT", "right": "RIGHT"}
 
 

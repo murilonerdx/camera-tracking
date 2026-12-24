@@ -14,7 +14,16 @@
   camera, whatever the password.
 - Exact model and firmware: unknown.
 
-## Reported by other projects (not yet verified here)
+## Access method confirmed here
+
+- Video needs the username-only Digest header `Authorization: Digest username="admin"`.
+  A complete Digest header gets 400; the firmware does not verify the password.
+- `src/camtrack/rtsp_proxy.py` runs a local relay that injects this header into every
+  request and forces the SETUP reply to interleaved TCP, so ffmpeg and PyAV work.
+- Stream `/onvif1`: H.264 1280x720, with G.711 A-law audio on track2.
+- First frame takes a few seconds while the client waits for a keyframe.
+
+## Reported by other projects (not all verified here)
 
 - Enable RTSP in the Yoosee app:
   camera > settings > NVR connection, then set a password.
