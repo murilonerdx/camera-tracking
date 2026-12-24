@@ -1,0 +1,12 @@
+# Secrets never belong in this folder; they live in Windows user environment variables.
+.env*
+*.key
+*.pem
+
+.venv/
+__pycache__/
+node_modules/
+dist/
+
+# Recordings, snapshots and the detection database
+data/
