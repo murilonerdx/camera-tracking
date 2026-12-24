@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "camtrack", "runtimeExecutable": "uv", "runtimeArgs": ["run", "camtrack", "serve"], "port": 8765 }
+    { "name": "camtrack", "runtimeExecutable": ".venv/Scripts/camtrack.exe", "runtimeArgs": ["serve"], "port": 8765 }
   ]
 }

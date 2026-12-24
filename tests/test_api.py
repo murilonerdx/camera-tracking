@@ -9,6 +9,7 @@ def client(monkeypatch):
     monkeypatch.setattr(discovery, "remembered", lambda: discovery.Camera("10.0.0.9"))
     monkeypatch.setattr(credentials, "load", lambda: None)
     monkeypatch.setattr(api, "_scan", lambda: None)
+    monkeypatch.setattr(api.stream, "receiving", lambda: False)
     return TestClient(api.app, base_url="http://127.0.0.1")
 
 
@@ -39,5 +40,14 @@ def test_webrtc_rejects_non_sdp(client):
 
 
 def test_refused_move_is_an_error(client, monkeypatch):
+    monkeypatch.setattr(api.onvif, "available", lambda host: False)
     monkeypatch.setattr(rtsp, "move", lambda *a: rtsp.Response(400))
     assert client.post("/api/move", json={"direction": "up"}).status_code == 502
+
+
+def test_move_prefers_onvif(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(api.onvif, "available", lambda host: True)
+    monkeypatch.setattr(api.onvif, "move", lambda host, d: sent.append(d) or True)
+    assert client.post("/api/move", json={"direction": "left"}).json() == {"accepted": True}
+    assert sent == ["left"]

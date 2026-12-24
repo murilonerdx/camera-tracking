@@ -1,4 +1,5 @@
-import { Settings, X } from 'lucide-react'
+import Settings from 'lucide-react/icons/settings'
+import X from 'lucide-react/icons/x'
 import { useState } from 'react'
 import { EyeControl } from './EyeControl'
 import { LoginForm } from './LoginForm'

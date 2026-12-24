@@ -1,4 +1,7 @@
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react'
+import ChevronDown from 'lucide-react/icons/chevron-down'
+import ChevronLeft from 'lucide-react/icons/chevron-left'
+import ChevronRight from 'lucide-react/icons/chevron-right'
+import ChevronUp from 'lucide-react/icons/chevron-up'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type Direction, move } from './api'
 
@@ -33,18 +36,21 @@ export function EyeControl() {
     setGaze(direction)
     if (running.current) return
     running.current = true
-    // The camera moves one step per command, so repeat while held.
-    while (held.current) {
-      try {
-        await move(held.current)
-        setFailed(false)
-      } catch {
-        setFailed(true)
-        held.current = null
-        setGaze(null)
+    // The camera moves one small step per command and each takes ~0.3 s,
+    // so keep a few commands in flight while a direction is held.
+    const worker = async () => {
+      while (held.current) {
+        try {
+          await move(held.current)
+          setFailed(false)
+        } catch {
+          setFailed(true)
+          held.current = null
+          setGaze(null)
+        }
       }
-      await new Promise((done) => setTimeout(done, 150))
     }
+    await Promise.all([worker(), worker(), worker()])
     running.current = false
   }, [])
 

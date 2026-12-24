@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, SecretStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import credentials, discovery, rtsp
+from . import credentials, discovery, onvif, rtsp
 from .stream import Stream
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
@@ -64,11 +64,32 @@ def _host() -> str:
     return camera.host
 
 
+CHECK_SECONDS = 15
+RESCAN_AFTER = 3  # consecutive failed checks before scanning the network
+_cache: dict = {"at": float("-inf"), "state": rtsp.State.OFFLINE, "fails": 0}
+
+
+def _camera_state(host: str) -> rtsp.State:
+    if stream.receiving():
+        return rtsp.State.READY
+    if time.monotonic() - _cache["at"] < CHECK_SECONDS:
+        return _cache["state"]
+    state = rtsp.State.OFFLINE
+    for _ in range(2):  # the camera sometimes misses one request while busy
+        state = rtsp.check(host, credentials.load())
+        if state is not rtsp.State.OFFLINE:
+            break
+    _cache.update(at=time.monotonic(), state=state,
+                  fails=_cache["fails"] + 1 if state is rtsp.State.OFFLINE else 0)
+    return state
+
+
 @app.get("/api/status")
 def status():
     camera = discovery.remembered()
-    state = rtsp.check(camera.host, credentials.load()) if camera else rtsp.State.OFFLINE
-    if state is rtsp.State.OFFLINE and time.monotonic() - _last_scan > RESCAN_SECONDS:
+    state = _camera_state(camera.host) if camera else rtsp.State.OFFLINE
+    lost = camera is None or _cache["fails"] >= RESCAN_AFTER
+    if lost and time.monotonic() - _last_scan > RESCAN_SECONDS:
         threading.Thread(target=_scan, daemon=True).start()
     return {"state": state, "host": camera and camera.host, "scanning": _scan_lock.locked()}
 
@@ -91,6 +112,7 @@ def set_credentials(login: Login):
     saved = state in (rtsp.State.READY, rtsp.State.UNKNOWN)
     if saved:
         credentials.save(creds.user, creds.password)
+        _cache["at"] = float("-inf")
     return {"state": state, "saved": saved}
 
 
@@ -100,13 +122,19 @@ class Move(BaseModel):
 
 @app.post("/api/move")
 def move(body: Move):
+    """One movement step. The dashboard repeats it while a direction is held."""
+    host = _host()
     try:
-        response = rtsp.move(_host(), body.direction, credentials.load())
-    except (OSError, ValueError):
+        if onvif.available(host):
+            if onvif.move(host, body.direction):
+                return {"accepted": True}
+            raise HTTPException(502, "Camera refused the movement")
+        # Older firmware without ONVIF: RTSP ptzCmd (accepted, but some units ignore it).
+        if rtsp.move(host, body.direction, credentials.load()).status == 200:
+            return {"accepted": True}
+    except OSError:
         raise HTTPException(502, "Camera did not answer")
-    if response.status != 200:
-        raise HTTPException(502, f"Camera refused the command ({response.status})")
-    return {"accepted": True}
+    raise HTTPException(502, "Camera refused the movement")
 
 
 @app.post("/api/webrtc")

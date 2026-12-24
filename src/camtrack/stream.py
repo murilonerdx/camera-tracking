@@ -6,6 +6,7 @@ second of delay, no re-encoding) and an RTSP restream for detection.
 """
 import json
 import logging
+import socket
 import subprocess
 import urllib.request
 from pathlib import Path
@@ -27,11 +28,20 @@ def _target():
     return (camera.host, rtsp.PORT) if camera else None
 
 
+def _lan_address() -> str:
+    """This computer's LAN address. Browsers do not offer loopback WebRTC candidates."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.connect(("192.0.2.1", 9))  # selects a route; sends nothing
+        return sock.getsockname()[0]
+
+
 def _config() -> dict:
+    media = f"{_lan_address()}:8555"
     return {
         "api": {"listen": "127.0.0.1:1984"},
         "rtsp": {"listen": "127.0.0.1:8554"},
-        "webrtc": {"listen": "127.0.0.1:8555", "candidates": ["127.0.0.1:8555"], "ice_servers": []},
+        # Media only flows for sessions negotiated through the local-only API.
+        "webrtc": {"listen": media, "candidates": [media], "ice_servers": []},
         "streams": {"camera": f"rtsp://127.0.0.1:{PROXY_PORT}/onvif1#backchannel=0"},
         "preload": {"camera": ""},  # stay connected so viewers start quickly
         "log": {"level": "warn"},
@@ -42,6 +52,7 @@ class Stream:
     def __init__(self):
         self._proxy = RtspProxy(_target, port=PROXY_PORT)
         self._process: subprocess.Popen | None = None
+        self._last_received = 0
 
     @property
     def available(self) -> bool:
@@ -67,6 +78,22 @@ class Stream:
                 self._process.wait(5)
             except subprocess.TimeoutExpired:
                 self._process.kill()
+
+    def receiving(self) -> bool:
+        """True while go2rtc keeps getting bytes from the camera.
+
+        Used as the health signal so status checks do not open extra RTSP
+        sessions; this firmware stalls when several connect at once.
+        """
+        try:
+            with urllib.request.urlopen(f"{API}/api/streams", timeout=2) as response:
+                producers = json.load(response).get("camera", {}).get("producers") or []
+        except (OSError, ValueError):
+            return False
+        received = sum(p.get("bytes_recv") or 0 for p in producers)
+        grew = received > self._last_received
+        self._last_received = received
+        return grew
 
     def answer(self, offer_sdp: str) -> str:
         """Trade the browser's WebRTC offer for go2rtc's answer."""

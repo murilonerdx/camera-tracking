@@ -55,7 +55,7 @@ def uri(host: str, path: str = "onvif1") -> str:
 
 
 def request(host: str, method: str, headers: dict[str, str] | None = None,
-            path: str = "onvif1", timeout: float = 3) -> Response:
+            path: str = "onvif1", timeout: float = 5) -> Response:
     lines = [f"{method} {uri(host, path)} RTSP/1.0", "CSeq: 1"]
     lines += [f"{k}: {v}" for k, v in (headers or {}).items()]
     with socket.create_connection((host, PORT), timeout) as sock:
