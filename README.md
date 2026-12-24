@@ -39,7 +39,7 @@ Requirements: Windows 10 or 11, [uv](https://docs.astral.sh/uv/), [Node.js](http
 1. **Get the code and dependencies**
 
    ```powershell
-   git clone https://github.com/<owner>/camera-tracking.git
+   git clone https://github.com/murilonerdx/camera-tracking.git
    cd camera-tracking
    uv sync
    npm --prefix web ci
