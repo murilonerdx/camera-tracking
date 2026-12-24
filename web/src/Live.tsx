@@ -1,21 +1,12 @@
 import { Settings, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { EyeControl } from './EyeControl'
 import { LoginForm } from './LoginForm'
+import { useLiveVideo } from './useLiveVideo'
 
 export function Live({ host, onSaved }: { host: string; onSaved: () => void }) {
-  const [attempt, setAttempt] = useState(0)
-  const [video, setVideo] = useState<'loading' | 'on' | 'failed'>('loading')
   const [settings, setSettings] = useState(false)
-
-  useEffect(() => {
-    if (video !== 'failed') return
-    const timer = setTimeout(() => {
-      setAttempt((n) => n + 1)
-      setVideo('loading')
-    }, 5000)
-    return () => clearTimeout(timer)
-  }, [video])
+  const { videoRef, state, setPlaying } = useLiveVideo(true)
 
   return (
     <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
@@ -32,17 +23,20 @@ export function Live({ host, onSaved }: { host: string; onSaved: () => void }) {
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-ink text-white">
-          <img
-            key={attempt}
-            src={`/api/video?n=${attempt}`}
-            alt="Imagem ao vivo da câmera"
-            className={video === 'on' ? 'size-full object-contain' : 'absolute size-px opacity-0'}
-            onLoad={() => setVideo('on')}
-            onError={() => setVideo('failed')}
+          <video
+            ref={videoRef}
+            autoPlay
+            muted
+            playsInline
+            aria-label="Imagem ao vivo da câmera"
+            className="absolute inset-0 size-full object-contain"
+            onPlaying={setPlaying}
           />
-          {video !== 'on' && (
-            <p role="status" className="px-6 text-center text-lg">
-              {video === 'loading' ? 'Abrindo o vídeo…' : 'O vídeo não chegou. Nova tentativa em instantes.'}
+          {state !== 'playing' && (
+            <p role="status" className="relative px-6 text-center text-lg">
+              {state === 'connecting'
+                ? 'Abrindo o vídeo… pode levar alguns segundos.'
+                : 'O vídeo caiu. Reconectando…'}
             </p>
           )}
         </div>
@@ -51,7 +45,7 @@ export function Live({ host, onSaved }: { host: string; onSaved: () => void }) {
             <>
               <h2 className="mb-1 text-xl font-semibold">Acesso à câmera</h2>
               <p className="mb-5 text-slate">Conectada em {host}. Mudou a senha no app? Atualize aqui.</p>
-              <LoginForm onSaved={() => { setSettings(false); setAttempt(attempt + 1); setVideo('loading'); onSaved() }} />
+              <LoginForm onSaved={() => { setSettings(false); onSaved() }} />
             </>
           ) : (
             <EyeControl />

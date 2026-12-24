@@ -34,6 +34,10 @@ def test_other_sites_are_rejected(client):
     assert client.get("/api/status", headers={"Host": "evil.example"}).status_code == 400
 
 
+def test_webrtc_rejects_non_sdp(client):
+    assert client.post("/api/webrtc", content="hello").status_code in (400, 503)
+
+
 def test_refused_move_is_an_error(client, monkeypatch):
     monkeypatch.setattr(rtsp, "move", lambda *a: rtsp.Response(400))
     assert client.post("/api/move", json={"direction": "up"}).status_code == 502

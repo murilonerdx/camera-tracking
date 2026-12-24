@@ -1,24 +1,35 @@
 """HTTP API and dashboard. Bound to this computer only."""
 import threading
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, SecretStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import credentials, discovery, rtsp
-from .video import VideoReader
+from .stream import Stream
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 WEB = Path(__file__).resolve().parents[2] / "web" / "dist"
 RESCAN_SECONDS = 60
 
-app = FastAPI(title="Camera Tracking", docs_url=None, redoc_url=None)
+stream = Stream()
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    stream.start()
+    yield
+    stream.stop()
+
+
+app = FastAPI(title="Camera Tracking", docs_url=None, redoc_url=None, lifespan=lifespan)
 _scan_lock = threading.Lock()
 _last_scan = float("-inf")
 
@@ -33,9 +44,6 @@ async def reject_other_sites(request: Request, call_next):
 
 
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOCAL_HOSTS))
-
-
-video = VideoReader()
 
 
 def _scan() -> None:
@@ -101,19 +109,17 @@ def move(body: Move):
     return {"accepted": True}
 
 
-@app.get("/api/video")
-def live():
-    def frames():
-        sequence = 0
-        while (item := video.next_frame(sequence)) is not None:
-            sequence, jpeg = item
-            yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpeg + b"\r\n"
-
-    first = video.next_frame(0)
-    if first is None:
-        raise HTTPException(503, "No video from the camera")
-    return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame")
-
+@app.post("/api/webrtc")
+async def webrtc(request: Request):
+    if not stream.available:
+        raise HTTPException(503, "go2rtc is not installed")
+    offer = (await request.body()).decode()
+    if not offer.startswith("v=0"):
+        raise HTTPException(400, "Expected an SDP offer")
+    try:
+        return PlainTextResponse(stream.answer(offer), media_type="application/sdp")
+    except OSError:
+        raise HTTPException(502, "Live video service did not answer")
 
 if WEB.is_dir():
     app.mount("/", StaticFiles(directory=WEB, html=True))

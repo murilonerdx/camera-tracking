@@ -53,8 +53,9 @@ async def _pump(reader, writer, transform):
 
 
 class RtspProxy:
-    def __init__(self, target: Target):
+    def __init__(self, target: Target, port: int = 0):
         self._target = target
+        self._wanted_port = port  # 0 picks a free port
         self._port: int | None = None
         self._ready = threading.Event()
 
@@ -66,7 +67,7 @@ class RtspProxy:
         return f"rtsp://127.0.0.1:{self._port}/{path}" if self._port else None
 
     async def _serve(self) -> None:
-        server = await asyncio.start_server(self._handle, "127.0.0.1", 0)
+        server = await asyncio.start_server(self._handle, "127.0.0.1", self._wanted_port)
         self._port = server.sockets[0].getsockname()[1]
         self._ready.set()
         async with server:
