@@ -30,7 +30,7 @@
 - Streams: `/onvif1` (main) and `/onvif2` (sub), Digest authentication, often UDP only.
 - PTZ over RTSP: `SET_PARAMETER` with `ptzCmd` values `UP`, `DWON` (sic), `LEFT`, `RIGHT`.
   Works on some firmware; others return 200 without moving.
-- PTZ over ONVIF: `ContinuousMove` on port 5000. That port is closed on our camera.
+- PTZ over ONVIF: `ContinuousMove` on port 5000 (see "Movement, confirmed" below).
 - Movement is reported as one fixed step per command.
 - Some newer units do not expose RTSP or local PTZ at all.
 
@@ -41,3 +41,16 @@
 - https://github.com/victorbillyph/Yoosee-camera-documentation
 - https://github.com/KiralyCraft/TianEye
 - https://github.com/Lucasgdn/yoosee-local-viewer
+
+## Movement, confirmed (2026-12-24)
+
+- Port 5000 (ONVIF) opens only after "NVR connection" is turned on. Device information:
+  manufacturer "Technology", model "IPC", firmware 33.00.25, hardware "Ver 2.1".
+  Profile token `IPCProfilesToken0`.
+- RTSP `ptzCmd` answers 200 in every variant tried (header, body, `USER_CMD_SET`, inside a
+  playing session) but the camera never moves.
+- ONVIF `ContinuousMove` moves the camera, but only one small fixed step per request, and
+  without checking credentials. Axes are standard: positive x pans right, positive y tilts up.
+- The `Timeout` field, `RelativeMove` and `Stop` are ignored or get no answer. Sending
+  without waiting for the reply drops steps. Each accepted request takes about 0.3 s; three
+  requests in flight give about 5 steps a second, the practical limit.

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "camera-tracking": {
+      "command": "uv",
+      "args": ["run", "--directory", ".", "camtrack", "mcp"]
+    }
+  }
+}

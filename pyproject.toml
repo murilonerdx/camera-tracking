@@ -3,7 +3,7 @@ name = "camtrack"
 version = "0.1.0"
 description = "Local control and monitoring for Yoosee-family PTZ cameras"
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.115", "uvicorn>=0.32", "av>=13", "pillow>=11", "numpy>=2", "onnxruntime-directml>=1.20"]
+dependencies = ["fastapi>=0.115", "uvicorn>=0.32", "av>=13", "pillow>=11", "numpy>=2", "onnxruntime-directml>=1.20", "mcp>=2"]
 
 [project.scripts]
 camtrack = "camtrack.cli:main"

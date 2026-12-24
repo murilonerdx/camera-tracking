@@ -13,10 +13,16 @@ def main() -> int:
     move = sub.add_parser("move", help="move the camera one or more steps")
     move.add_argument("direction", choices=rtsp.PTZ_COMMANDS)
     move.add_argument("--steps", type=int, default=1, choices=range(1, 101), metavar="1-100")
+    sub.add_parser("mcp", help="run the MCP server over stdio for AI assistants")
     serve = sub.add_parser("serve", help="start the dashboard on this computer")
     serve.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
 
+    if args.command == "mcp":
+        from .mcp_server import main as run_mcp
+
+        run_mcp()
+        return 0
     if args.command == "serve":
         import uvicorn
 
