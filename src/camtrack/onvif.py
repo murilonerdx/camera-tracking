@@ -10,8 +10,8 @@ import threading
 
 PORT = 5000
 DEFAULT_TOKEN = "IPCProfilesToken0"
-# Velocity per direction, with the tilt axis inverted as observed on this camera.
-VELOCITY = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
+# Velocity per direction, standard ONVIF axes (positive y tilts up).
+VELOCITY = {"left": (-1, 0), "right": (1, 0), "up": (0, 1), "down": (0, -1)}
 
 _ENVELOPE = ('<?xml version="1.0" encoding="UTF-8"?><s:Envelope '
              'xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body>{}</s:Body></s:Envelope>')

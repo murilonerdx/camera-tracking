@@ -2,9 +2,9 @@ import { type FormEvent, useState } from 'react'
 import { saveLogin } from './api'
 
 const MESSAGES: Record<string, string> = {
-  wrong_credentials: 'A câmera recusou essa senha. Confira a que você definiu em Conexão NVR.',
-  offline: 'A câmera não respondeu. Veja se ela está ligada e tente de novo.',
-  local_access_disabled: 'A Conexão NVR está desligada. Ative no app Yoosee e tente de novo.',
+  wrong_credentials: 'The camera refused this password. Check the one you set under NVR connection.',
+  offline: 'The camera did not answer. Check that it is on and try again.',
+  local_access_disabled: 'NVR connection is off. Turn it on in the Yoosee app and try again.',
 }
 
 export function LoginForm({ onSaved }: { onSaved: () => void }) {
@@ -23,24 +23,24 @@ export function LoginForm({ onSaved }: { onSaved: () => void }) {
         setPassword('')
         onSaved()
       } else {
-        setError(MESSAGES[result.state] ?? 'Não foi possível confirmar a senha.')
+        setError(MESSAGES[result.state] ?? 'Could not confirm the password.')
       }
     } catch {
-      setError('Não foi possível salvar. Confira o usuário e a senha e tente de novo.')
+      setError('Could not save. Check the user and password and try again.')
     } finally {
       setBusy(false)
     }
   }
 
-  const field = 'mt-1 block w-full rounded-lg border border-slate/50 bg-white px-3 py-2.5'
+  const field = 'mt-1 block w-full rounded-lg border border-line bg-night px-3 py-2.5'
   return (
     <form onSubmit={submit} className="max-w-sm space-y-4">
       <label className="block font-medium">
-        Usuário
+        User
         <input className={field} value={user} onChange={(e) => setUser(e.target.value)} autoComplete="off" required />
       </label>
       <label className="block font-medium">
-        Senha da Conexão NVR
+        NVR connection password
         <input
           className={field}
           type="password"
@@ -55,11 +55,11 @@ export function LoginForm({ onSaved }: { onSaved: () => void }) {
           {error}
         </p>
       )}
-      <button disabled={busy} className="rounded-lg bg-ink px-5 py-3 font-semibold text-white disabled:opacity-60">
-        {busy ? 'Testando na câmera…' : 'Testar e salvar'}
+      <button disabled={busy} className="rounded-lg bg-iris px-5 py-3 font-semibold text-night disabled:opacity-60">
+        {busy ? 'Testing on the camera…' : 'Test and save'}
       </button>
       <p className="text-sm text-slate">
-        Fica salva nas variáveis de ambiente do seu usuário do Windows, fora da pasta do projeto.
+        Stored in your Windows user environment variables, outside the project folder.
       </p>
     </form>
   )

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 GAP_SECONDS = 4.0        # absence before an appearance is considered over
-MIN_SECONDS = 0.6        # ignore flickers shorter than this
+MIN_SECONDS = 1.0        # ignore flickers shorter than this
 
 
 @dataclass
@@ -109,10 +109,11 @@ class EventStore:
         ).fetchall()
         return [dict(row) for row in rows]
 
-    def counters(self) -> list[dict]:
+    def counters(self, since: float = 0.0) -> list[dict]:
         rows = self._db.execute(
             "SELECT label, COUNT(*) AS total, MAX(end_ts) AS last_ts "
-            "FROM appearances GROUP BY label ORDER BY total DESC"
+            "FROM appearances WHERE start_ts >= ? GROUP BY label ORDER BY total DESC",
+            (since,),
         ).fetchall()
         return [dict(row) for row in rows]
 
@@ -123,6 +124,10 @@ class EventStore:
             f"SELECT * FROM appearances {where} ORDER BY end_ts DESC LIMIT 1", args
         ).fetchone()
         return dict(row) if row else None
+
+    def forget_clip(self, clip: str) -> None:
+        self._db.execute("UPDATE appearances SET clip = NULL WHERE clip = ?", (clip,))
+        self._db.commit()
 
     def close(self) -> None:
         self._db.close()

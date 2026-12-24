@@ -1,10 +1,10 @@
 from camtrack import onvif
 
 
-def test_tilt_is_inverted_for_this_camera():
-    # Observed: y=-1 points the lens up, so "up" must send a negative tilt.
-    assert onvif.VELOCITY["up"] == (0, -1)
-    assert onvif.VELOCITY["down"] == (0, 1)
+def test_standard_onvif_axes():
+    # Checked on the camera: y=1 tilts the view up, y=-1 down.
+    assert onvif.VELOCITY["up"] == (0, 1)
+    assert onvif.VELOCITY["down"] == (0, -1)
     assert onvif.VELOCITY["left"] == (-1, 0)
 
 

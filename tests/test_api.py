@@ -51,3 +51,21 @@ def test_move_prefers_onvif(client, monkeypatch):
     monkeypatch.setattr(api.onvif, "move", lambda host, d: sent.append(d) or True)
     assert client.post("/api/move", json={"direction": "left"}).json() == {"accepted": True}
     assert sent == ["left"]
+
+
+def test_follow_toggle_and_summary(client, monkeypatch):
+    monkeypatch.setattr("camtrack.watcher.save_settings", lambda s: None)
+    assert client.put("/api/follow", json={"enabled": True}).json() == {"follow": True}
+    assert client.get("/api/detections").json()["follow"] is True
+    client.put("/api/follow", json={"enabled": False})
+    body = client.get("/api/summary").json()
+    assert set(body) == {"counters", "today", "last"}
+
+
+def test_settings_round_trip(client, monkeypatch):
+    monkeypatch.setattr(api.watcher, "prune", lambda: None)
+    monkeypatch.setattr("camtrack.watcher.save_settings", lambda s: None)
+    body = client.put("/api/settings", json={"record": False, "max_gb": 2}).json()
+    assert body["record"] is False and body["max_gb"] == 2 and "used_gb" in body
+    assert client.put("/api/settings", json={"max_gb": 0.1}).status_code == 422
+    client.put("/api/settings", json={"record": True, "max_gb": 5})

@@ -3,20 +3,25 @@
 
 @theme {
   --font-sans: 'Bricolage Grotesque Variable', system-ui, sans-serif;
-  --color-mist: #d5e3e6;
-  --color-pane: #f3f8f8;
-  --color-ink: #15333d;
-  --color-slate: #4a6670;
+  /* Evening room: deep teal walls, a cat's amber eye as the one bright accent. */
+  --color-night: #0c2127;
+  --color-pane: #133039;
+  --color-line: #25474f;
+  --color-ink: #e6efee;
+  --color-slate: #93acb0;
   --color-iris: #efb02e;
-  --color-alarm: #a8322a;
+  --color-alarm: #ff8a7a;
+  --color-person: #efb02e;
+  --color-cat: #7fd6bd;
+  --color-dog: #b9a6ff;
 }
 
 body {
-  @apply bg-mist font-sans text-ink antialiased;
+  @apply bg-night font-sans text-ink antialiased;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-ink);
+  outline: 3px solid var(--color-iris);
   outline-offset: 3px;
 }
 

@@ -12,10 +12,10 @@ const KEYS: Record<string, Direction> = {
   ArrowRight: 'right',
 }
 const PADS = [
-  { direction: 'up', label: 'Mover para cima', Icon: ChevronUp, place: 'left-1/2 top-1 -translate-x-1/2' },
-  { direction: 'down', label: 'Mover para baixo', Icon: ChevronDown, place: 'bottom-1 left-1/2 -translate-x-1/2' },
-  { direction: 'left', label: 'Mover para a esquerda', Icon: ChevronLeft, place: 'left-1 top-1/2 -translate-y-1/2' },
-  { direction: 'right', label: 'Mover para a direita', Icon: ChevronRight, place: 'right-1 top-1/2 -translate-y-1/2' },
+  { direction: 'up', label: 'Move up', Icon: ChevronUp, place: 'left-1/2 top-1 -translate-x-1/2' },
+  { direction: 'down', label: 'Move down', Icon: ChevronDown, place: 'bottom-1 left-1/2 -translate-x-1/2' },
+  { direction: 'left', label: 'Move left', Icon: ChevronLeft, place: 'left-1 top-1/2 -translate-y-1/2' },
+  { direction: 'right', label: 'Move right', Icon: ChevronRight, place: 'right-1 top-1/2 -translate-y-1/2' },
 ] as const
 const GAZE: Record<Direction, string> = {
   up: 'translate(0,-22px)',
@@ -84,17 +84,17 @@ export function EyeControl() {
 
   return (
     <div>
-      <div className="relative mx-auto size-60 rounded-full bg-iris">
+      <div className="relative mx-auto size-52 rounded-full bg-iris shadow-[0_0_60px_-10px] shadow-iris/40">
         <div
           aria-hidden
-          className="absolute left-1/2 top-1/2 -ml-5 -mt-15 h-30 w-10 rounded-[50%] bg-ink transition-transform duration-150"
+          className="absolute left-1/2 top-1/2 -ml-4.5 -mt-13 h-26 w-9 rounded-[50%] bg-night transition-transform duration-150"
           style={{ transform: gaze ? GAZE[gaze] : undefined }}
         />
         {PADS.map(({ direction, label, Icon, place }) => (
           <button
             key={direction}
             aria-label={label}
-            className={`absolute ${place} grid size-14 touch-none place-items-center rounded-full text-ink hover:bg-ink/10 active:bg-ink/20`}
+            className={`absolute ${place} grid size-14 touch-none place-items-center rounded-full text-night hover:bg-night/10 active:bg-night/20`}
             onPointerDown={() => void start(direction)}
             onClick={(event) => {
               if (event.detail !== 0) return // pointer presses are handled above
@@ -107,7 +107,7 @@ export function EyeControl() {
         ))}
       </div>
       <p role="status" className={`mt-5 text-center ${failed ? 'text-alarm' : 'text-slate'}`}>
-        {failed ? 'A câmera recusou o movimento. Tente de novo.' : 'Segure uma direção ou use as setas do teclado.'}
+        {failed ? 'The camera refused to move. Try again.' : 'Hold a direction or use the arrow keys.'}
       </p>
     </div>
   )

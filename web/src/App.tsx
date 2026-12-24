@@ -26,12 +26,12 @@ export default function App() {
   if (down) {
     return (
       <main className="mx-auto max-w-xl px-5 py-24">
-        <h1 className="text-3xl font-bold">O serviço da câmera está parado</h1>
-        <p className="mt-3 text-lg">Na pasta do projeto, execute <code>uv run camtrack serve</code>. Esta página volta sozinha.</p>
+        <h1 className="text-3xl font-bold">The camera service is not running</h1>
+        <p className="mt-3 text-lg">In the project folder, run <code>uv run camtrack serve</code>. This page comes back on its own.</p>
       </main>
     )
   }
-  if (!status) return <p className="p-10 text-lg">Verificando a câmera…</p>
+  if (!status) return <p className="p-10 text-lg">Checking the camera…</p>
   if (settled) return <Live host={status.host ?? ''} onSaved={refresh} />
   return (
     <Setup

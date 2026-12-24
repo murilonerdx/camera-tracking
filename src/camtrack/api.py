@@ -6,26 +6,32 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, SecretStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import credentials, discovery, onvif, rtsp
+from .events import EventStore
 from .stream import Stream
+from .watcher import CLIPS, DATA, THUMBS, Watcher
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 WEB = Path(__file__).resolve().parents[2] / "web" / "dist"
 RESCAN_SECONDS = 60
 
 stream = Stream()
+store = EventStore(DATA / "events.db")
+watcher = Watcher(store)
 
 
 @asynccontextmanager
 async def lifespan(_app):
     stream.start()
+    watcher.start()
     yield
+    watcher.stop()
     stream.stop()
 
 
@@ -148,6 +154,63 @@ async def webrtc(request: Request):
         return PlainTextResponse(stream.answer(offer), media_type="application/sdp")
     except OSError:
         raise HTTPException(502, "Live video service did not answer")
+
+class Follow(BaseModel):
+    enabled: bool
+
+
+class Settings(BaseModel):
+    record: bool | None = None
+    follow: bool | None = None
+    max_gb: float | None = Field(None, ge=0.5, le=500)
+
+
+@app.get("/api/detections")
+def detections():
+    fresh = time.time() - watcher.updated < 1.5
+    return {
+        "running": watcher.running,
+        "error": watcher.error,
+        "follow": watcher.follow,
+        "detections": watcher.detections if fresh else [],
+    }
+
+
+@app.put("/api/follow")
+def set_follow(body: Follow):
+    watcher.update(follow=body.enabled)
+    return {"follow": watcher.follow}
+
+
+@app.get("/api/settings")
+def get_settings():
+    return watcher.settings()
+
+
+@app.put("/api/settings")
+def put_settings(body: Settings):
+    return watcher.update(body.record, body.follow, body.max_gb)
+
+
+@app.get("/api/events")
+def events(limit: int = Query(50, ge=1, le=500), label: str | None = None):
+    return store.recent(limit, label)
+
+
+@app.get("/api/summary")
+def summary():
+    since = time.time() - 24 * 3600
+    return {
+        "counters": store.counters(),
+        "today": store.counters(since),
+        "last": store.last_seen(),
+    }
+
+
+CLIPS.mkdir(parents=True, exist_ok=True)
+THUMBS.mkdir(parents=True, exist_ok=True)
+app.mount("/media/clips", StaticFiles(directory=CLIPS))
+app.mount("/media/thumbs", StaticFiles(directory=THUMBS))
 
 if WEB.is_dir():
     app.mount("/", StaticFiles(directory=WEB, html=True))
